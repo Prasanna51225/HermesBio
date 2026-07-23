@@ -1,14 +1,4 @@
-"""
-models/schemas.py
------------------
-Core Pydantic v2 data models for the HermesBio Autonomous Biomedical Research Agent.
 
-These schemas define the canonical data structures that flow through every stage
-of the 9-agent pipeline:
-  ResearchQuestion → Paper / Dataset / CodeRepo
-    → SynthesisResult → ExperimentPlan → CritiqueResult
-      → MemoryContext → FinalReport
-"""
 
 from __future__ import annotations
 
