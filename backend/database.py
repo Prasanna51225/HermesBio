@@ -1,29 +1,3 @@
-"""
-backend/database.py
--------------------
-PostgreSQL + SQLAlchemy 2.x async setup for HermesBio.
-
-Tables
-------
-  research_jobs  — one row per submitted research job; tracks lifecycle status.
-  reports        — one row per completed job; stores the final Markdown report.
-
-The module exposes:
-  - get_db()       : AsyncSession dependency for FastAPI routes.
-  - init_db()      : Creates all tables on startup (called from main.py lifespan).
-  - JobRecord      : ORM model for research_jobs.
-  - ReportRecord   : ORM model for reports.
-  - db_save_job()  : Upsert a job record.
-  - db_get_job()   : Fetch a job record by job_id.
-  - db_save_report(): Insert / replace the final report for a job.
-  - db_get_report(): Fetch the report for a job.
-
-Graceful degradation
---------------------
-  All public functions catch database exceptions and log a warning instead of
-  crashing.  The Redis-based state management in supervisor.py is the primary
-  real-time store; Postgres is the durable archival layer.
-"""
 
 from __future__ import annotations
 
