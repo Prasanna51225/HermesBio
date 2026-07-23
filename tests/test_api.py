@@ -1,32 +1,4 @@
-"""
-tests/test_api.py
------------------
-Pytest test suite for the HermesBio FastAPI backend.
 
-Coverage
---------
-  /health                          — GET  health check (Redis + Postgres)
-  /api/research/start              — POST start a research job
-  /api/research/status/{job_id}    — GET  live pipeline status
-  /api/research/report/{job_id}    — GET  completed report
-  /api/research/jobs               — GET  list all active jobs
-  /api/research/{job_id}           — DELETE remove job from Redis
-
-Strategy
---------
-  All external dependencies (Redis, Postgres, the HermesSupervisor pipeline)
-  are mocked using unittest.mock.patch so tests run:
-    - With zero infrastructure (no Docker needed)
-    - In milliseconds
-    - Deterministically
-
-  FastAPI's TestClient wraps the ASGI app synchronously, so no asyncio
-  event-loop gymnastics are needed in the test body.
-
-Run with:
-    pytest tests/test_api.py -v
-    pytest tests/test_api.py -v --tb=short
-"""
 
 from __future__ import annotations
 
