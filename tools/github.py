@@ -41,6 +41,52 @@ USE_MOCK         = os.getenv("GITHUB_MOCK", "false").lower() == "true"
 REQUEST_TIMEOUT  = int(os.getenv("GITHUB_TIMEOUT", "15"))
 RATE_LIMIT_DELAY = 6.5 if not GITHUB_TOKEN else 2.1   # seconds between requests
 
+# Common English filler / stop words that add length without improving GitHub
+# search results.  Keeping this set small and biomedical-context-aware.
+_FILLER_WORDS = {
+    "a", "an", "the", "and", "or", "of", "in", "on", "at", "to", "for",
+    "with", "by", "from", "as", "is", "are", "was", "were", "be", "been",
+    "using", "based", "via", "that", "this", "which", "how", "what",
+    "study", "research", "analysis", "approach", "method", "methods",
+    "system", "model", "models", "framework", "approach", "technique",
+    "predictive", "modeling", "automatic", "automated", "novel",
+    "medical", "clinical",          # too broad — kept only when truly distinctive
+}
+
+
+def sanitize_github_query(query: str) -> str:
+    """
+    Strip filler words and hard-cap the GitHub search query to 3 tokens.
+
+    GitHub's repository-search API returns 0 results for long or generic
+    sentences.  This function is a Python-level safeguard applied *before*
+    any network call so that LLM-generated verbose queries are always
+    reduced to a tight keyword string.
+
+    Args:
+        query: Raw search query string (may contain many words).
+
+    Returns:
+        Cleaned query with at most 3 meaningful tokens joined by spaces.
+
+    Examples:
+        >>> sanitize_github_query("deep learning cancer detection medical imaging")
+        'deep learning cancer'
+        >>> sanitize_github_query("a study of the automated analysis of ECG signals")
+        'ECG signals'
+        >>> sanitize_github_query("cancer")
+        'cancer'
+    """
+    tokens = query.strip().split()
+    meaningful = [
+        tok for tok in tokens
+        if tok.lower() not in _FILLER_WORDS and len(tok) > 1
+    ]
+    # Fall back to the raw tokens if the filler filter removed everything
+    if not meaningful:
+        meaningful = tokens
+    return " ".join(meaningful[:3])
+
 
 # ---------------------------------------------------------------------------
 # Public interface
@@ -74,6 +120,14 @@ def search_github_repos(
         ...     language="Python", min_stars=50
         ... )
     """
+    # --- Python safeguard: enforce a short, focused query -----------------
+    # The LLM sometimes generates long sentences that return 0 GitHub results.
+    # sanitize_github_query() removes filler words and caps the query at 3
+    # tokens before any network call is made.
+    query = sanitize_github_query(query)
+    logger.debug("Sanitized GitHub query: %r", query)
+    # -----------------------------------------------------------------------
+
     if USE_MOCK:
         logger.info("GitHub mock mode active — returning synthetic repos.")
         return _mock_repos(query, max_results)

@@ -105,7 +105,7 @@ _TASK_HINTS = {
 _CRITIC_SYSTEM = """\
 You are a rigorous peer reviewer and biomedical AI research critic. \
 Your job is to detect hallucinations, methodological flaws, missing evidence, \
-and logical inconsistencies in an AI-generated research synthesis and experiment plan.
+and logical inconsistencies in an automated research synthesis and experiment plan.
 
 You will be given:
 1. The original research question

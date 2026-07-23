@@ -390,7 +390,7 @@ class FinalReport(BaseModel):
       7 — References
     """
     research_question_id: UUID
-    title: str = Field(description="Auto-generated report title.")
+    title: str = Field(description="Report title composed from the research question and primary findings.")
     sections: List[ReportSection] = Field(default_factory=list)
     references: List[str] = Field(
         default_factory=list,

@@ -1,67 +1,3 @@
-"""
-supervisor.py
--------------
-Hermes Supervisor — the central orchestrator for the HermesBio pipeline.
-
-Wires all 8 specialised agents together into the full research pipeline:
-
-  ResearchQuestion
-       │
-       ▼
-  [Planner Agent]          → ResearchPlan (5 tasks)
-       │
-       ├──────────────────────────────────────────┐
-       ▼                                          ▼
-  [Literature Agent]                       [Dataset Agent]
-       │                                          │
-       └──────────┬───────────────────────────────┘
-                  │                   ▼
-                  │             [Code Agent]
-                  │                   │
-                  └──────────────┬────┘
-                                 ▼
-                        [Synthesis Agent]
-                                 │
-                                 ▼
-                       [Experiment Agent]
-                                 │
-                                 ▼
-                         [Critic Agent]
-                          /           \\
-                      FAIL             PASS
-                    (loop, max 3)       │
-                        │              ▼
-                   [back to        [Memory Agent]
-                  Literature]          │
-                                       ▼
-                               [Report Agent]
-                                       │
-                                       ▼
-                                 FinalReport
-
-State management:
-  Every pipeline stage updates a PipelineState object that is serialised
-  to Redis. This allows:
-    - The FastAPI backend to poll job status in real time
-    - Recovery / inspection of partially completed jobs
-    - Horizontal scaling (multiple supervisor instances share Redis state)
-
-Redis key format:  hermesbio:job:<research_question_id>
-Redis TTL:         24 hours (configurable via REDIS_JOB_TTL_HOURS)
-
-Public API:
-    supervisor = HermesSupervisor()
-
-    # Run a complete research job (async)
-    report = await supervisor.run(research_question)
-
-    # Check job status from another process
-    state = supervisor.get_job_state(job_id)
-
-    # List all active jobs
-    jobs = supervisor.list_active_jobs()
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -178,20 +114,31 @@ class HermesSupervisor:
         self.max_critic_iterations = max_critic_iterations
         self.save_report_to_disk   = save_report_to_disk
 
+        # ── Multi-model routing (Step 15) ────────────────────────────────────
+        # Each agent receives a dedicated free OpenRouter model tuned for its
+        # task profile. BaseAgent falls back to os.getenv("LLM_MODEL") if the
+        # model argument is None.
+        _FAST   = "meta/llama-3.1-8b-instruct"         # retrieval / generation
+        _REASON = "meta/llama-3.1-70b-instruct"     # planning / reasoning / critique
+
         # Instantiate all agents once (shared across iterations)
-        self.planner   = PlannerAgent()
-        self.literature= LiteratureAgent()
-        self.datasets  = DatasetAgent()
-        self.code      = CodeAgent()
-        self.synthesis = SynthesisAgent()
-        self.experiment= ExperimentAgent()
-        self.critic    = CriticAgent()
-        self.memory    = MemoryAgent()
-        self.report    = ReportAgent()
+        self.planner    = PlannerAgent(   model=_REASON)
+        self.literature = LiteratureAgent(model=_FAST)
+        self.datasets   = DatasetAgent(   model=_FAST)
+        self.code       = CodeAgent(      model=_FAST)
+        self.synthesis  = SynthesisAgent( model=_REASON)
+        self.experiment = ExperimentAgent(model=_REASON)
+        self.critic     = CriticAgent(    model=_REASON)
+        self.memory     = MemoryAgent()                  # uses LLM_MODEL (embedding tasks)
+        self.report     = ReportAgent(    model=_FAST)
 
         logger.info(
             "HermesSupervisor initialised — max_critic_iter=%d, save_report=%s",
             max_critic_iterations, save_report_to_disk,
+        )
+        logger.info(
+            "Model routing — reasoning: %s | retrieval: %s",
+            _REASON, _FAST,
         )
 
     # =========================================================================

@@ -171,15 +171,28 @@ class LiteratureAgent(BaseAgent):
         """
         Build a PubMed-compatible boolean search query.
 
-        Combines task search_terms with domain and standard biomedical filters.
+        Uses OR within concept groups and limits to 2-3 core concepts to
+        avoid over-restrictive queries that return 0 results.
+
+        Example output:
+            ("cancer"[Title/Abstract] OR "neoplasms"[MeSH Terms])
+            AND ("deep learning"[Title/Abstract] OR "machine learning"[Title/Abstract])
         """
         terms = task.search_terms or rq.keywords or rq.question.split()[:6]
 
-        # Group into a primary query
-        primary = " AND ".join(f'"{t}"[Title/Abstract]' for t in terms[:4])
+        # Concept group 1: first 2 terms OR'd together (primary concept)
+        group1_terms = terms[:2]
+        group1 = " OR ".join(f'"{t}"[Title/Abstract]' for t in group1_terms)
+        primary = f"({group1})"
 
-        # Add domain filter if provided
-        if rq.domain and rq.domain.lower() not in primary.lower():
+        # Concept group 2: next 1-2 terms OR'd together (secondary concept)
+        group2_terms = terms[2:4]
+        if group2_terms:
+            group2 = " OR ".join(f'"{t}"[Title/Abstract]' for t in group2_terms)
+            primary = f"{primary} AND ({group2})"
+
+        # Add domain filter if provided and not already in terms
+        if rq.domain and rq.domain.lower() not in " ".join(terms[:4]).lower():
             primary = f"({primary}) AND {rq.domain}[MeSH Terms]"
 
         # Prefer recent papers (last 10 years) and human subjects

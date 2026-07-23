@@ -193,8 +193,8 @@ class CodeAgent(BaseAgent):
         domain  = rq.domain or ""
         queries: List[str] = []
 
-        # Primary: all key terms
-        primary = " ".join(terms[:4])
+        # Primary: top 3 key terms only (long queries return 0 results on GitHub)
+        primary = " ".join(terms[:3])
         queries.append(primary)
 
         # Secondary: domain + first 2 terms (catches broader frameworks)

@@ -245,17 +245,17 @@ def _search_points(
             ]
             qdrant_filter = Filter(must=must)
 
-        results = client.search(
-            collection_name  = collection,
-            query_vector     = vector,
-            limit            = top_k,
-            score_threshold  = score_threshold,
-            query_filter     = qdrant_filter,
-            with_payload     = True,
+        response = client.query_points(
+            collection_name = collection,
+            query           = vector,
+            limit           = top_k,
+            score_threshold = score_threshold,
+            query_filter    = qdrant_filter,
+            with_payload    = True,
         )
         return [
             {"id": str(r.id), "score": r.score, "payload": r.payload}
-            for r in results
+            for r in response.points
         ]
     except Exception as exc:
         logger.error("Qdrant search failed (%s): %s", collection, exc)
