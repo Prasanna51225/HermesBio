@@ -20,9 +20,7 @@ logging.basicConfig(
     datefmt = "%H:%M:%S",
 )
 
-# ---------------------------------------------------------------------------
-# Configuration
-# ---------------------------------------------------------------------------
+
 
 REDIS_URL            = os.getenv("REDIS_URL",          "redis://localhost:6379/0")
 REDIS_JOB_TTL_HOURS  = int(os.getenv("REDIS_JOB_TTL_HOURS", "24"))
