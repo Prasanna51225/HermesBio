@@ -3,7 +3,6 @@
 HermesBio is a production-grade multi-agent platform that autonomously conducts end-to-end biomedical research. Given a single natural-language research question, the system searches primary literature, discovers public datasets and open-source implementations, synthesises evidence, designs a novel experiment, critiques its own output, persists findings to a vector store, and produces a structured publication-ready Markdown report without human intervention at any intermediate step.
 
 ---
-
 ## System Architecture
 
 HermesBio is organised as a 9-agent directed pipeline coordinated by a central supervisor. Each agent is a stateless async Python class that communicates through well-defined Pydantic models. The supervisor maintains live job state in Redis and archives completed reports to PostgreSQL.
