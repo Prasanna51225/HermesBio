@@ -1,26 +1,4 @@
-"""
-agents/code.py
---------------
-Code Repository Discovery Agent for the HermesBio pipeline.
 
-Responsibility:
-  Given a ResearchTask (type=FIND_CODE), search GitHub for open-source
-  implementations relevant to the research question. Rank repositories by
-  a composite score combining GitHub popularity signals, license
-  permissiveness, code quality indicators, and LLM-assessed relevance.
-
-Input:   ResearchTask  (task_type=FIND_CODE)
-         ResearchQuestion (for context)
-Output:  List[CodeRepo] — ranked repositories with relevance scores
-
-Pipeline:
-  1. Build optimised GitHub search queries from task search_terms
-  2. Call tools/github.py → raw CodeRepo objects
-  3. Use LLM to assess each repo's actual relevance to the research question
-  4. Re-rank by composite score:
-       GitHub score (stars/forks/recency) × LLM relevance × license weight
-  5. Return top-N repos
-"""
 
 from __future__ import annotations
 
